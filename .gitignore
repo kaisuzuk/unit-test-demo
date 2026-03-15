@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# .NET build output
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+
+# Local runtime data
+.local/
+
+# Logs
+*.log

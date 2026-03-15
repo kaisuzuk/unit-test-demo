@@ -1,1 +1,0 @@
-/opt/homebrew/Cellar/postgresql@14/14.14/bin/postgres "-D" ".local/postgres/data" "-p" "5432" "-k" "/Users/suzukikaito/Desktop/project/unit-test-demo/.local/postgres/run"
