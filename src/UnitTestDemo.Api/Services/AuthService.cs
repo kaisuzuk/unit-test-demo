@@ -3,6 +3,7 @@ using UnitTestDemo.Api.Authentication;
 using UnitTestDemo.Api.Domain;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Repositories;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Services;
 
@@ -25,7 +26,7 @@ public sealed class AuthService
         _otpRequestRepository = otpRequestRepository;
     }
 
-    public async Task<RequestOtpResponse> RequestOtpAsync(RequestOtpRequest request)
+    public async Task<RequestOtpResponse> RequestOtpAsync(RequestOtpRequestViewModel request)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(normalizedEmail))
@@ -60,7 +61,7 @@ public sealed class AuthService
         };
     }
 
-    public async Task<VerifyOtpResponse> VerifyOtpAsync(VerifyOtpRequest request)
+    public async Task<VerifyOtpResponse> VerifyOtpAsync(VerifyOtpRequestViewModel request)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(normalizedEmail) || string.IsNullOrWhiteSpace(request.Code))

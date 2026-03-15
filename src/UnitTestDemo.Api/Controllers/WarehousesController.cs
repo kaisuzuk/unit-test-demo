@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using UnitTestDemo.Api.Authentication;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Services;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Controllers;
 
@@ -25,13 +26,13 @@ public sealed class WarehousesController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<WarehouseResponse>> CreateWarehouse([FromBody] UpsertWarehouseRequest request)
+    public async Task<ActionResult<WarehouseResponse>> CreateWarehouse([FromBody] UpsertWarehouseRequestViewModel request)
     {
         return Ok(await _masterDataService.CreateWarehouseAsync(User.GetAccountId(), request));
     }
 
     [HttpPut("{warehouseId:guid}")]
-    public async Task<ActionResult<WarehouseResponse>> UpdateWarehouse(Guid warehouseId, [FromBody] UpsertWarehouseRequest request)
+    public async Task<ActionResult<WarehouseResponse>> UpdateWarehouse(Guid warehouseId, [FromBody] UpsertWarehouseRequestViewModel request)
     {
         return Ok(await _masterDataService.UpdateWarehouseAsync(User.GetAccountId(), warehouseId, request));
     }

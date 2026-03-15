@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using UnitTestDemo.Api.Authentication;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Services;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Controllers;
 
@@ -31,7 +32,7 @@ public sealed class OrdersController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<OrderResponse>> CreateOrder([FromBody] CreateOrderRequest request)
+    public async Task<ActionResult<OrderResponse>> CreateOrder([FromBody] CreateOrderRequestViewModel request)
     {
         var order = await _orderService.CreateOrderAsync(User.GetAccountId(), User.GetUserId(), request);
         return CreatedAtAction(nameof(GetOrder), new { orderId = order.OrderId }, order);

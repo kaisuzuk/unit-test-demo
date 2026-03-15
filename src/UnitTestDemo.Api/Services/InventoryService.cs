@@ -1,6 +1,7 @@
 using UnitTestDemo.Api.Domain;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Repositories;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Services;
 
@@ -42,7 +43,7 @@ public sealed class InventoryService
         }).ToList();
     }
 
-    public async Task<InventoryAdjustmentResponse> CreateAdjustmentAsync(Guid accountId, Guid userId, CreateInventoryAdjustmentRequest request)
+    public async Task<InventoryAdjustmentResponse> CreateAdjustmentAsync(Guid accountId, Guid userId, CreateInventoryAdjustmentRequestViewModel request)
     {
         if (request.Quantity <= 0)
         {

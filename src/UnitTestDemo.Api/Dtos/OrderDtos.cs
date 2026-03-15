@@ -1,25 +1,5 @@
 namespace UnitTestDemo.Api.Dtos;
 
-public sealed class CreateOrderRequest
-{
-    public Guid SupplierId { get; set; }
-
-    public Guid WarehouseId { get; set; }
-
-    public Guid ReasonId { get; set; }
-
-    public string Notes { get; set; } = string.Empty;
-
-    public List<CreateOrderLineRequest> Lines { get; set; } = new();
-}
-
-public sealed class CreateOrderLineRequest
-{
-    public Guid ProductId { get; set; }
-
-    public int Quantity { get; set; }
-}
-
 public sealed class OrderResponse
 {
     public Guid OrderId { get; set; }

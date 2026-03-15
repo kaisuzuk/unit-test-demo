@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using UnitTestDemo.Api.Authentication;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Services;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Controllers;
 
@@ -25,13 +26,13 @@ public sealed class SuppliersController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<SupplierResponse>> CreateSupplier([FromBody] UpsertSupplierRequest request)
+    public async Task<ActionResult<SupplierResponse>> CreateSupplier([FromBody] UpsertSupplierRequestViewModel request)
     {
         return Ok(await _masterDataService.CreateSupplierAsync(User.GetAccountId(), request));
     }
 
     [HttpPut("{supplierId:guid}")]
-    public async Task<ActionResult<SupplierResponse>> UpdateSupplier(Guid supplierId, [FromBody] UpsertSupplierRequest request)
+    public async Task<ActionResult<SupplierResponse>> UpdateSupplier(Guid supplierId, [FromBody] UpsertSupplierRequestViewModel request)
     {
         return Ok(await _masterDataService.UpdateSupplierAsync(User.GetAccountId(), supplierId, request));
     }

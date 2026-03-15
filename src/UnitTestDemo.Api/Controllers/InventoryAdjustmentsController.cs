@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using UnitTestDemo.Api.Authentication;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Services;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Controllers;
 
@@ -25,7 +26,7 @@ public sealed class InventoryAdjustmentsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<InventoryAdjustmentResponse>> CreateAdjustment([FromBody] CreateInventoryAdjustmentRequest request)
+    public async Task<ActionResult<InventoryAdjustmentResponse>> CreateAdjustment([FromBody] CreateInventoryAdjustmentRequestViewModel request)
     {
         return Ok(await _inventoryService.CreateAdjustmentAsync(User.GetAccountId(), User.GetUserId(), request));
     }

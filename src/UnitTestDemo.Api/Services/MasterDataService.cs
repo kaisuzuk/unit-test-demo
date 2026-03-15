@@ -2,6 +2,7 @@ using Npgsql;
 using UnitTestDemo.Api.Domain;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Repositories;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Services;
 
@@ -95,7 +96,7 @@ public sealed class MasterDataService
         }).ToList();
     }
 
-    public async Task<ProductResponse> CreateProductAsync(Guid accountId, UpsertProductRequest request)
+    public async Task<ProductResponse> CreateProductAsync(Guid accountId, UpsertProductRequestViewModel request)
     {
         ValidateProductRequest(request);
         await EnsureSupplierExistsAsync(accountId, request.SupplierId);
@@ -120,7 +121,7 @@ public sealed class MasterDataService
         return await GetProductResponseAsync(accountId, product.Id);
     }
 
-    public async Task<ProductResponse> UpdateProductAsync(Guid accountId, Guid productId, UpsertProductRequest request)
+    public async Task<ProductResponse> UpdateProductAsync(Guid accountId, Guid productId, UpsertProductRequestViewModel request)
     {
         ValidateProductRequest(request);
         var existing = await _productRepository.GetByIdAsync(accountId, productId)
@@ -154,7 +155,7 @@ public sealed class MasterDataService
             "Product cannot be deleted because it is referenced by business data.");
     }
 
-    public async Task<WarehouseResponse> CreateWarehouseAsync(Guid accountId, UpsertWarehouseRequest request)
+    public async Task<WarehouseResponse> CreateWarehouseAsync(Guid accountId, UpsertWarehouseRequestViewModel request)
     {
         ValidateWarehouseRequest(request);
 
@@ -177,7 +178,7 @@ public sealed class MasterDataService
         return await GetWarehouseResponseAsync(accountId, warehouse.Id);
     }
 
-    public async Task<WarehouseResponse> UpdateWarehouseAsync(Guid accountId, Guid warehouseId, UpsertWarehouseRequest request)
+    public async Task<WarehouseResponse> UpdateWarehouseAsync(Guid accountId, Guid warehouseId, UpsertWarehouseRequestViewModel request)
     {
         ValidateWarehouseRequest(request);
         var existing = await _warehouseRepository.GetByIdAsync(accountId, warehouseId)
@@ -208,7 +209,7 @@ public sealed class MasterDataService
             "Warehouse cannot be deleted because it is referenced by business data.");
     }
 
-    public async Task<SupplierResponse> CreateSupplierAsync(Guid accountId, UpsertSupplierRequest request)
+    public async Task<SupplierResponse> CreateSupplierAsync(Guid accountId, UpsertSupplierRequestViewModel request)
     {
         ValidateSupplierRequest(request);
 
@@ -231,7 +232,7 @@ public sealed class MasterDataService
         return await GetSupplierResponseAsync(accountId, supplier.Id);
     }
 
-    public async Task<SupplierResponse> UpdateSupplierAsync(Guid accountId, Guid supplierId, UpsertSupplierRequest request)
+    public async Task<SupplierResponse> UpdateSupplierAsync(Guid accountId, Guid supplierId, UpsertSupplierRequestViewModel request)
     {
         ValidateSupplierRequest(request);
         var existing = await _supplierRepository.GetByIdAsync(accountId, supplierId)
@@ -262,7 +263,7 @@ public sealed class MasterDataService
             "Supplier cannot be deleted because it is referenced by business data.");
     }
 
-    public async Task<ReasonResponse> CreateOrderReasonAsync(Guid accountId, UpsertOrderReasonRequest request)
+    public async Task<ReasonResponse> CreateOrderReasonAsync(Guid accountId, UpsertOrderReasonRequestViewModel request)
     {
         ValidateOrderReasonRequest(request);
 
@@ -284,7 +285,7 @@ public sealed class MasterDataService
         return await GetOrderReasonResponseAsync(accountId, reason.Id);
     }
 
-    public async Task<ReasonResponse> UpdateOrderReasonAsync(Guid accountId, Guid reasonId, UpsertOrderReasonRequest request)
+    public async Task<ReasonResponse> UpdateOrderReasonAsync(Guid accountId, Guid reasonId, UpsertOrderReasonRequestViewModel request)
     {
         ValidateOrderReasonRequest(request);
         var existing = await _reasonRepository.GetOrderReasonAsync(accountId, reasonId)
@@ -314,7 +315,7 @@ public sealed class MasterDataService
             "Order reason cannot be deleted because it is referenced by business data.");
     }
 
-    public async Task<ReasonResponse> CreateInventoryAdjustmentReasonAsync(Guid accountId, UpsertInventoryAdjustmentReasonRequest request)
+    public async Task<ReasonResponse> CreateInventoryAdjustmentReasonAsync(Guid accountId, UpsertInventoryAdjustmentReasonRequestViewModel request)
     {
         ValidateInventoryAdjustmentReasonRequest(request);
 
@@ -337,7 +338,7 @@ public sealed class MasterDataService
         return await GetInventoryAdjustmentReasonResponseAsync(accountId, reason.Id);
     }
 
-    public async Task<ReasonResponse> UpdateInventoryAdjustmentReasonAsync(Guid accountId, Guid reasonId, UpsertInventoryAdjustmentReasonRequest request)
+    public async Task<ReasonResponse> UpdateInventoryAdjustmentReasonAsync(Guid accountId, Guid reasonId, UpsertInventoryAdjustmentReasonRequestViewModel request)
     {
         ValidateInventoryAdjustmentReasonRequest(request);
         var existing = await _reasonRepository.GetInventoryAdjustmentReasonAsync(accountId, reasonId)
@@ -458,7 +459,7 @@ public sealed class MasterDataService
         }
     }
 
-    private static void ValidateProductRequest(UpsertProductRequest request)
+    private static void ValidateProductRequest(UpsertProductRequestViewModel request)
     {
         if (string.IsNullOrWhiteSpace(request.ProductCode))
         {
@@ -476,7 +477,7 @@ public sealed class MasterDataService
         }
     }
 
-    private static void ValidateWarehouseRequest(UpsertWarehouseRequest request)
+    private static void ValidateWarehouseRequest(UpsertWarehouseRequestViewModel request)
     {
         if (string.IsNullOrWhiteSpace(request.WarehouseCode))
         {
@@ -494,7 +495,7 @@ public sealed class MasterDataService
         }
     }
 
-    private static void ValidateSupplierRequest(UpsertSupplierRequest request)
+    private static void ValidateSupplierRequest(UpsertSupplierRequestViewModel request)
     {
         if (string.IsNullOrWhiteSpace(request.SupplierCode))
         {
@@ -507,7 +508,7 @@ public sealed class MasterDataService
         }
     }
 
-    private static void ValidateOrderReasonRequest(UpsertOrderReasonRequest request)
+    private static void ValidateOrderReasonRequest(UpsertOrderReasonRequestViewModel request)
     {
         if (string.IsNullOrWhiteSpace(request.ReasonCode))
         {
@@ -520,7 +521,7 @@ public sealed class MasterDataService
         }
     }
 
-    private static void ValidateInventoryAdjustmentReasonRequest(UpsertInventoryAdjustmentReasonRequest request)
+    private static void ValidateInventoryAdjustmentReasonRequest(UpsertInventoryAdjustmentReasonRequestViewModel request)
     {
         if (string.IsNullOrWhiteSpace(request.ReasonCode))
         {

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Services;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Controllers;
 
@@ -16,13 +17,13 @@ public sealed class AuthController : ControllerBase
     }
 
     [HttpPost("request-otp")]
-    public async Task<ActionResult<RequestOtpResponse>> RequestOtp([FromBody] RequestOtpRequest request)
+    public async Task<ActionResult<RequestOtpResponse>> RequestOtp([FromBody] RequestOtpRequestViewModel request)
     {
         return Ok(await _authService.RequestOtpAsync(request));
     }
 
     [HttpPost("verify-otp")]
-    public async Task<ActionResult<VerifyOtpResponse>> VerifyOtp([FromBody] VerifyOtpRequest request)
+    public async Task<ActionResult<VerifyOtpResponse>> VerifyOtp([FromBody] VerifyOtpRequestViewModel request)
     {
         return Ok(await _authService.VerifyOtpAsync(request));
     }

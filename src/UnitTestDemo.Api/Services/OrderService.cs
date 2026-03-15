@@ -1,6 +1,7 @@
 using UnitTestDemo.Api.Domain;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Repositories;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Services;
 
@@ -46,7 +47,7 @@ public sealed class OrderService
         return MapOrder(order);
     }
 
-    public async Task<OrderResponse> CreateOrderAsync(Guid accountId, Guid userId, CreateOrderRequest request)
+    public async Task<OrderResponse> CreateOrderAsync(Guid accountId, Guid userId, CreateOrderRequestViewModel request)
     {
         if (request.Lines.Count == 0)
         {

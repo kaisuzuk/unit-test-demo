@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using UnitTestDemo.Api.Authentication;
 using UnitTestDemo.Api.Dtos;
 using UnitTestDemo.Api.Services;
+using UnitTestDemo.Api.ViewModels.Requests;
 
 namespace UnitTestDemo.Api.Controllers;
 
@@ -25,13 +26,13 @@ public sealed class OrderReasonsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<ReasonResponse>> CreateOrderReason([FromBody] UpsertOrderReasonRequest request)
+    public async Task<ActionResult<ReasonResponse>> CreateOrderReason([FromBody] UpsertOrderReasonRequestViewModel request)
     {
         return Ok(await _masterDataService.CreateOrderReasonAsync(User.GetAccountId(), request));
     }
 
     [HttpPut("{reasonId:guid}")]
-    public async Task<ActionResult<ReasonResponse>> UpdateOrderReason(Guid reasonId, [FromBody] UpsertOrderReasonRequest request)
+    public async Task<ActionResult<ReasonResponse>> UpdateOrderReason(Guid reasonId, [FromBody] UpsertOrderReasonRequestViewModel request)
     {
         return Ok(await _masterDataService.UpdateOrderReasonAsync(User.GetAccountId(), reasonId, request));
     }
