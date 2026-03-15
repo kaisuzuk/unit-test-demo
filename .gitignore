@@ -14,3 +14,7 @@ obj/
 
 # Logs
 *.log
+
+# Frontend
+node_modules/
+dist/
