@@ -1,0 +1,6 @@
+2026-03-15 20:19:01.040 JST [86367] LOG:  starting PostgreSQL 14.14 (Homebrew) on aarch64-apple-darwin23.6.0, compiled by Apple clang version 16.0.0 (clang-1600.0.26.4), 64-bit
+2026-03-15 20:19:01.042 JST [86367] LOG:  listening on IPv6 address "::1", port 5432
+2026-03-15 20:19:01.042 JST [86367] LOG:  listening on IPv4 address "127.0.0.1", port 5432
+2026-03-15 20:19:01.042 JST [86367] LOG:  listening on Unix socket "/Users/suzukikaito/Desktop/project/unit-test-demo/.local/postgres/run/.s.PGSQL.5432"
+2026-03-15 20:19:01.043 JST [86368] LOG:  database system was shut down at 2026-03-15 20:18:47 JST
+2026-03-15 20:19:01.046 JST [86367] LOG:  database system is ready to accept connections

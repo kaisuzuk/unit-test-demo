@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "XUFER4ZNOQ4=",
+  "success": true,
+  "projectFilePath": "/Users/suzukikaito/Desktop/project/unit-test-demo/src/UnitTestDemo.Api/UnitTestDemo.Api.csproj",
+  "expectedPackageFiles": [
+    "/Users/suzukikaito/.nuget/packages/npgsql/8.0.3/npgsql.8.0.3.nupkg.sha512"
+  ],
+  "logs": []
+}

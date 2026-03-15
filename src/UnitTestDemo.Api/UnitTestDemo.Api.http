@@ -1,0 +1,64 @@
+@UnitTestDemo.Api_HostAddress = http://localhost:5160
+@AccessToken = replace-me
+
+### Request OTP for seeded demo user
+POST {{UnitTestDemo.Api_HostAddress}}/api/auth/request-otp
+Content-Type: application/json
+
+{
+  "email": "buyer@demo.local"
+}
+
+### Verify OTP using the dev code returned above
+POST {{UnitTestDemo.Api_HostAddress}}/api/auth/verify-otp
+Content-Type: application/json
+
+{
+  "email": "buyer@demo.local",
+  "code": "123456"
+}
+
+### Get products
+GET {{UnitTestDemo.Api_HostAddress}}/api/products
+Authorization: Bearer {{AccessToken}}
+
+### Get warehouses
+GET {{UnitTestDemo.Api_HostAddress}}/api/warehouses
+Authorization: Bearer {{AccessToken}}
+
+### Create purchase order
+POST {{UnitTestDemo.Api_HostAddress}}/api/orders
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "supplierId": "c1000000-0000-0000-0000-000000000001",
+  "warehouseId": "d1000000-0000-0000-0000-000000000001",
+  "reasonId": "f1000000-0000-0000-0000-000000000001",
+  "notes": "Initial restock order",
+  "lines": [
+    {
+      "productId": "e1000000-0000-0000-0000-000000000001",
+      "quantity": 10
+    },
+    {
+      "productId": "e1000000-0000-0000-0000-000000000002",
+      "quantity": 25
+    }
+  ]
+}
+
+### Create inventory adjustment
+POST {{UnitTestDemo.Api_HostAddress}}/api/inventory-adjustments
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "productId": "e1000000-0000-0000-0000-000000000001",
+  "warehouseId": "d1000000-0000-0000-0000-000000000001",
+  "reasonId": "11000000-0000-0000-0000-000000000002",
+  "quantity": 3,
+  "unitCost": 4.5,
+  "referenceNumber": "ADJ-001",
+  "notes": "Damaged stock"
+}
