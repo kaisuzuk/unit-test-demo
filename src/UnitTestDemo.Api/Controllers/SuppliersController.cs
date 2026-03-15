@@ -23,4 +23,23 @@ public sealed class SuppliersController : ControllerBase
     {
         return Ok(await _masterDataService.GetSuppliersAsync(User.GetAccountId()));
     }
+
+    [HttpPost]
+    public async Task<ActionResult<SupplierResponse>> CreateSupplier([FromBody] UpsertSupplierRequest request)
+    {
+        return Ok(await _masterDataService.CreateSupplierAsync(User.GetAccountId(), request));
+    }
+
+    [HttpPut("{supplierId:guid}")]
+    public async Task<ActionResult<SupplierResponse>> UpdateSupplier(Guid supplierId, [FromBody] UpsertSupplierRequest request)
+    {
+        return Ok(await _masterDataService.UpdateSupplierAsync(User.GetAccountId(), supplierId, request));
+    }
+
+    [HttpDelete("{supplierId:guid}")]
+    public async Task<IActionResult> DeleteSupplier(Guid supplierId)
+    {
+        await _masterDataService.DeleteSupplierAsync(User.GetAccountId(), supplierId);
+        return NoContent();
+    }
 }

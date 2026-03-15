@@ -23,4 +23,23 @@ public sealed class InventoryAdjustmentReasonsController : ControllerBase
     {
         return Ok(await _masterDataService.GetInventoryAdjustmentReasonsAsync(User.GetAccountId()));
     }
+
+    [HttpPost]
+    public async Task<ActionResult<ReasonResponse>> CreateInventoryAdjustmentReason([FromBody] UpsertInventoryAdjustmentReasonRequest request)
+    {
+        return Ok(await _masterDataService.CreateInventoryAdjustmentReasonAsync(User.GetAccountId(), request));
+    }
+
+    [HttpPut("{reasonId:guid}")]
+    public async Task<ActionResult<ReasonResponse>> UpdateInventoryAdjustmentReason(Guid reasonId, [FromBody] UpsertInventoryAdjustmentReasonRequest request)
+    {
+        return Ok(await _masterDataService.UpdateInventoryAdjustmentReasonAsync(User.GetAccountId(), reasonId, request));
+    }
+
+    [HttpDelete("{reasonId:guid}")]
+    public async Task<IActionResult> DeleteInventoryAdjustmentReason(Guid reasonId)
+    {
+        await _masterDataService.DeleteInventoryAdjustmentReasonAsync(User.GetAccountId(), reasonId);
+        return NoContent();
+    }
 }

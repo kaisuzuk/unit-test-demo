@@ -23,4 +23,23 @@ public sealed class WarehousesController : ControllerBase
     {
         return Ok(await _masterDataService.GetWarehousesAsync(User.GetAccountId()));
     }
+
+    [HttpPost]
+    public async Task<ActionResult<WarehouseResponse>> CreateWarehouse([FromBody] UpsertWarehouseRequest request)
+    {
+        return Ok(await _masterDataService.CreateWarehouseAsync(User.GetAccountId(), request));
+    }
+
+    [HttpPut("{warehouseId:guid}")]
+    public async Task<ActionResult<WarehouseResponse>> UpdateWarehouse(Guid warehouseId, [FromBody] UpsertWarehouseRequest request)
+    {
+        return Ok(await _masterDataService.UpdateWarehouseAsync(User.GetAccountId(), warehouseId, request));
+    }
+
+    [HttpDelete("{warehouseId:guid}")]
+    public async Task<IActionResult> DeleteWarehouse(Guid warehouseId)
+    {
+        await _masterDataService.DeleteWarehouseAsync(User.GetAccountId(), warehouseId);
+        return NoContent();
+    }
 }

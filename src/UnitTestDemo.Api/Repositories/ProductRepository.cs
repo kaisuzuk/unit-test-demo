@@ -54,6 +54,66 @@ public sealed class ProductRepository
         return products.SingleOrDefault();
     }
 
+    public async Task AddAsync(Product product)
+    {
+        const string sql = """
+            INSERT INTO products (id, account_id, product_code, product_name, supplier_id, unit_price, is_active, updated_at_utc)
+            VALUES (@id, @account_id, @product_code, @product_name, @supplier_id, @unit_price, @is_active, @updated_at_utc);
+            """;
+
+        await using var connection = await _dataSource.OpenConnectionAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("id", product.Id);
+        command.Parameters.AddWithValue("account_id", product.AccountId);
+        command.Parameters.AddWithValue("product_code", product.ProductCode);
+        command.Parameters.AddWithValue("product_name", product.ProductName);
+        command.Parameters.AddWithValue("supplier_id", product.SupplierId);
+        command.Parameters.AddWithValue("unit_price", product.UnitPrice);
+        command.Parameters.AddWithValue("is_active", product.IsActive);
+        command.Parameters.AddWithValue("updated_at_utc", product.UpdatedAtUtc);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task UpdateAsync(Product product)
+    {
+        const string sql = """
+            UPDATE products
+            SET product_code = @product_code,
+                product_name = @product_name,
+                supplier_id = @supplier_id,
+                unit_price = @unit_price,
+                is_active = @is_active,
+                updated_at_utc = @updated_at_utc
+            WHERE account_id = @account_id AND id = @id;
+            """;
+
+        await using var connection = await _dataSource.OpenConnectionAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("id", product.Id);
+        command.Parameters.AddWithValue("account_id", product.AccountId);
+        command.Parameters.AddWithValue("product_code", product.ProductCode);
+        command.Parameters.AddWithValue("product_name", product.ProductName);
+        command.Parameters.AddWithValue("supplier_id", product.SupplierId);
+        command.Parameters.AddWithValue("unit_price", product.UnitPrice);
+        command.Parameters.AddWithValue("is_active", product.IsActive);
+        command.Parameters.AddWithValue("updated_at_utc", product.UpdatedAtUtc);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task DeleteAsync(Guid accountId, Guid productId)
+    {
+        const string sql = """
+            DELETE FROM products
+            WHERE account_id = @account_id AND id = @product_id;
+            """;
+
+        await using var connection = await _dataSource.OpenConnectionAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("account_id", accountId);
+        command.Parameters.AddWithValue("product_id", productId);
+        await command.ExecuteNonQueryAsync();
+    }
+
     private async Task<List<Product>> QueryProductsAsync(string sql, Guid accountId, Guid[]? productIds)
     {
         var products = new List<Product>();

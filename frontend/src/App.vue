@@ -15,6 +15,8 @@ const navigationItems = [
   { key: 'adjustments', title: 'Adjustments', icon: 'mdi-swap-vertical-bold' },
 ]
 
+const adjustmentTypeOptions = ['INCREASE', 'DECREASE']
+
 const activeView = ref('overview')
 const drawer = ref(true)
 const loading = ref(false)
@@ -54,9 +56,7 @@ const orderForm = reactive({
   warehouseId: '',
   reasonId: '',
   notes: '',
-  lines: [
-    { productId: '', quantity: 1 },
-  ],
+  lines: [{ productId: '', quantity: 1 }],
 })
 
 const adjustmentForm = reactive({
@@ -67,6 +67,66 @@ const adjustmentForm = reactive({
   unitCost: 0,
   referenceNumber: '',
   notes: '',
+})
+
+const productDialog = reactive({
+  open: false,
+  isEdit: false,
+  form: {
+    productId: '',
+    productCode: '',
+    productName: '',
+    supplierId: '',
+    unitPrice: 0,
+    isActive: true,
+  },
+})
+
+const warehouseDialog = reactive({
+  open: false,
+  isEdit: false,
+  form: {
+    warehouseId: '',
+    warehouseCode: '',
+    warehouseName: '',
+    address: '',
+    isActive: true,
+  },
+})
+
+const supplierDialog = reactive({
+  open: false,
+  isEdit: false,
+  form: {
+    supplierId: '',
+    supplierCode: '',
+    supplierName: '',
+    contactName: '',
+    phoneNumber: '',
+  },
+})
+
+const orderReasonDialog = reactive({
+  open: false,
+  isEdit: false,
+  form: {
+    reasonId: '',
+    reasonCode: '',
+    reasonName: '',
+    sortOrder: 1,
+  },
+})
+
+const inventoryReasonDialog = reactive({
+  open: false,
+  isEdit: false,
+  form: {
+    reasonId: '',
+    reasonCode: '',
+    reasonName: '',
+    adjustmentType: 'INCREASE',
+    sortOrder: 1,
+  },
 })
 
 const isAuthenticated = computed(() => session.token.length > 0)
@@ -82,8 +142,8 @@ const filteredProductsForOrder = computed(() => {
 const dashboardStats = computed(() => [
   { label: 'Products', value: products.value.length, icon: 'mdi-package-variant-closed' },
   { label: 'Warehouses', value: warehouses.value.length, icon: 'mdi-warehouse' },
+  { label: 'Suppliers', value: suppliers.value.length, icon: 'mdi-truck-delivery-outline' },
   { label: 'Orders', value: orders.value.length, icon: 'mdi-file-document-outline' },
-  { label: 'Adjustments', value: adjustments.value.length, icon: 'mdi-swap-vertical' },
 ])
 
 function saveSession() {
@@ -101,24 +161,6 @@ function setError(error) {
 
 function setSuccess(message) {
   successMessage.value = message
-}
-
-function resetOrderForm() {
-  orderForm.supplierId = ''
-  orderForm.warehouseId = ''
-  orderForm.reasonId = ''
-  orderForm.notes = ''
-  orderForm.lines = [{ productId: '', quantity: 1 }]
-}
-
-function resetAdjustmentForm() {
-  adjustmentForm.productId = ''
-  adjustmentForm.warehouseId = ''
-  adjustmentForm.reasonId = ''
-  adjustmentForm.quantity = 1
-  adjustmentForm.unitCost = 0
-  adjustmentForm.referenceNumber = ''
-  adjustmentForm.notes = ''
 }
 
 function restoreSession() {
@@ -202,7 +244,7 @@ async function handleRequestOtp() {
     otpRequest.otpRequestId = response.otpRequestId
     verifyForm.email = response.email
     verifyForm.code = response.devOtpCode
-    setSuccess('OTP を発行しました。開発用コードをそのまま確認画面へ反映しています。')
+    setSuccess('OTP を発行しました。開発用コードを確認欄へ反映しています。')
   })
 }
 
@@ -218,6 +260,24 @@ async function handleVerifyOtp() {
     await loadAllData()
     setSuccess('ログインに成功しました。')
   })
+}
+
+function resetOrderForm() {
+  orderForm.supplierId = ''
+  orderForm.warehouseId = ''
+  orderForm.reasonId = ''
+  orderForm.notes = ''
+  orderForm.lines = [{ productId: '', quantity: 1 }]
+}
+
+function resetAdjustmentForm() {
+  adjustmentForm.productId = ''
+  adjustmentForm.warehouseId = ''
+  adjustmentForm.reasonId = ''
+  adjustmentForm.quantity = 1
+  adjustmentForm.unitCost = 0
+  adjustmentForm.referenceNumber = ''
+  adjustmentForm.notes = ''
 }
 
 function addOrderLine() {
@@ -276,6 +336,226 @@ async function submitAdjustment() {
     await loadAllData()
     resetAdjustmentForm()
     setSuccess('在庫調整を登録しました。')
+  })
+}
+
+function openProductDialog(product = null) {
+  productDialog.isEdit = Boolean(product)
+  productDialog.form.productId = product?.productId ?? ''
+  productDialog.form.productCode = product?.productCode ?? ''
+  productDialog.form.productName = product?.productName ?? ''
+  productDialog.form.supplierId = product?.supplierId ?? ''
+  productDialog.form.unitPrice = product?.unitPrice ?? 0
+  productDialog.form.isActive = product?.isActive ?? true
+  productDialog.open = true
+}
+
+async function saveProduct() {
+  await withLoading(async () => {
+    const payload = {
+      productCode: productDialog.form.productCode,
+      productName: productDialog.form.productName,
+      supplierId: productDialog.form.supplierId,
+      unitPrice: Number(productDialog.form.unitPrice),
+      isActive: productDialog.form.isActive,
+    }
+
+    if (productDialog.isEdit) {
+      await apiClient.updateProduct(session.token, productDialog.form.productId, payload)
+      setSuccess('商品を更新しました。')
+    } else {
+      await apiClient.createProduct(session.token, payload)
+      setSuccess('商品を登録しました。')
+    }
+
+    productDialog.open = false
+    await loadAllData()
+  })
+}
+
+async function deleteProduct(product) {
+  if (!window.confirm(`商品 ${product.productCode} を削除しますか？`)) {
+    return
+  }
+
+  await withLoading(async () => {
+    await apiClient.deleteProduct(session.token, product.productId)
+    await loadAllData()
+    setSuccess('商品を削除しました。')
+  })
+}
+
+function openWarehouseDialog(warehouse = null) {
+  warehouseDialog.isEdit = Boolean(warehouse)
+  warehouseDialog.form.warehouseId = warehouse?.warehouseId ?? ''
+  warehouseDialog.form.warehouseCode = warehouse?.warehouseCode ?? ''
+  warehouseDialog.form.warehouseName = warehouse?.warehouseName ?? ''
+  warehouseDialog.form.address = warehouse?.address ?? ''
+  warehouseDialog.form.isActive = warehouse?.isActive ?? true
+  warehouseDialog.open = true
+}
+
+async function saveWarehouse() {
+  await withLoading(async () => {
+    const payload = {
+      warehouseCode: warehouseDialog.form.warehouseCode,
+      warehouseName: warehouseDialog.form.warehouseName,
+      address: warehouseDialog.form.address,
+      isActive: warehouseDialog.form.isActive,
+    }
+
+    if (warehouseDialog.isEdit) {
+      await apiClient.updateWarehouse(session.token, warehouseDialog.form.warehouseId, payload)
+      setSuccess('倉庫を更新しました。')
+    } else {
+      await apiClient.createWarehouse(session.token, payload)
+      setSuccess('倉庫を登録しました。')
+    }
+
+    warehouseDialog.open = false
+    await loadAllData()
+  })
+}
+
+async function deleteWarehouse(warehouse) {
+  if (!window.confirm(`倉庫 ${warehouse.warehouseCode} を削除しますか？`)) {
+    return
+  }
+
+  await withLoading(async () => {
+    await apiClient.deleteWarehouse(session.token, warehouse.warehouseId)
+    await loadAllData()
+    setSuccess('倉庫を削除しました。')
+  })
+}
+
+function openSupplierDialog(supplier = null) {
+  supplierDialog.isEdit = Boolean(supplier)
+  supplierDialog.form.supplierId = supplier?.supplierId ?? ''
+  supplierDialog.form.supplierCode = supplier?.supplierCode ?? ''
+  supplierDialog.form.supplierName = supplier?.supplierName ?? ''
+  supplierDialog.form.contactName = supplier?.contactName ?? ''
+  supplierDialog.form.phoneNumber = supplier?.phoneNumber ?? ''
+  supplierDialog.open = true
+}
+
+async function saveSupplier() {
+  await withLoading(async () => {
+    const payload = {
+      supplierCode: supplierDialog.form.supplierCode,
+      supplierName: supplierDialog.form.supplierName,
+      contactName: supplierDialog.form.contactName,
+      phoneNumber: supplierDialog.form.phoneNumber,
+    }
+
+    if (supplierDialog.isEdit) {
+      await apiClient.updateSupplier(session.token, supplierDialog.form.supplierId, payload)
+      setSuccess('仕入先を更新しました。')
+    } else {
+      await apiClient.createSupplier(session.token, payload)
+      setSuccess('仕入先を登録しました。')
+    }
+
+    supplierDialog.open = false
+    await loadAllData()
+  })
+}
+
+async function deleteSupplier(supplier) {
+  if (!window.confirm(`仕入先 ${supplier.supplierCode} を削除しますか？`)) {
+    return
+  }
+
+  await withLoading(async () => {
+    await apiClient.deleteSupplier(session.token, supplier.supplierId)
+    await loadAllData()
+    setSuccess('仕入先を削除しました。')
+  })
+}
+
+function openOrderReasonDialog(reason = null) {
+  orderReasonDialog.isEdit = Boolean(reason)
+  orderReasonDialog.form.reasonId = reason?.reasonId ?? ''
+  orderReasonDialog.form.reasonCode = reason?.reasonCode ?? ''
+  orderReasonDialog.form.reasonName = reason?.reasonName ?? ''
+  orderReasonDialog.form.sortOrder = reason?.sortOrder ?? 1
+  orderReasonDialog.open = true
+}
+
+async function saveOrderReason() {
+  await withLoading(async () => {
+    const payload = {
+      reasonCode: orderReasonDialog.form.reasonCode,
+      reasonName: orderReasonDialog.form.reasonName,
+      sortOrder: Number(orderReasonDialog.form.sortOrder),
+    }
+
+    if (orderReasonDialog.isEdit) {
+      await apiClient.updateOrderReason(session.token, orderReasonDialog.form.reasonId, payload)
+      setSuccess('発注理由を更新しました。')
+    } else {
+      await apiClient.createOrderReason(session.token, payload)
+      setSuccess('発注理由を登録しました。')
+    }
+
+    orderReasonDialog.open = false
+    await loadAllData()
+  })
+}
+
+async function deleteOrderReason(reason) {
+  if (!window.confirm(`発注理由 ${reason.reasonCode} を削除しますか？`)) {
+    return
+  }
+
+  await withLoading(async () => {
+    await apiClient.deleteOrderReason(session.token, reason.reasonId)
+    await loadAllData()
+    setSuccess('発注理由を削除しました。')
+  })
+}
+
+function openInventoryReasonDialog(reason = null) {
+  inventoryReasonDialog.isEdit = Boolean(reason)
+  inventoryReasonDialog.form.reasonId = reason?.reasonId ?? ''
+  inventoryReasonDialog.form.reasonCode = reason?.reasonCode ?? ''
+  inventoryReasonDialog.form.reasonName = reason?.reasonName ?? ''
+  inventoryReasonDialog.form.adjustmentType = reason?.adjustmentType ?? 'INCREASE'
+  inventoryReasonDialog.form.sortOrder = reason?.sortOrder ?? 1
+  inventoryReasonDialog.open = true
+}
+
+async function saveInventoryReason() {
+  await withLoading(async () => {
+    const payload = {
+      reasonCode: inventoryReasonDialog.form.reasonCode,
+      reasonName: inventoryReasonDialog.form.reasonName,
+      adjustmentType: inventoryReasonDialog.form.adjustmentType,
+      sortOrder: Number(inventoryReasonDialog.form.sortOrder),
+    }
+
+    if (inventoryReasonDialog.isEdit) {
+      await apiClient.updateInventoryAdjustmentReason(session.token, inventoryReasonDialog.form.reasonId, payload)
+      setSuccess('在庫調整理由を更新しました。')
+    } else {
+      await apiClient.createInventoryAdjustmentReason(session.token, payload)
+      setSuccess('在庫調整理由を登録しました。')
+    }
+
+    inventoryReasonDialog.open = false
+    await loadAllData()
+  })
+}
+
+async function deleteInventoryReason(reason) {
+  if (!window.confirm(`在庫調整理由 ${reason.reasonCode} を削除しますか？`)) {
+    return
+  }
+
+  await withLoading(async () => {
+    await apiClient.deleteInventoryAdjustmentReason(session.token, reason.reasonId)
+    await loadAllData()
+    setSuccess('在庫調整理由を削除しました。')
   })
 }
 
@@ -469,7 +749,12 @@ onMounted(async () => {
 
           <template v-else-if="activeView === 'products'">
             <v-card rounded="xl">
-              <v-card-title>Products</v-card-title>
+              <v-card-title class="d-flex justify-space-between align-center">
+                <span>Products</span>
+                <v-btn color="primary" prepend-icon="mdi-plus" @click="openProductDialog()">
+                  Create
+                </v-btn>
+              </v-card-title>
               <v-card-text>
                 <v-table>
                   <thead>
@@ -479,6 +764,7 @@ onMounted(async () => {
                       <th>Supplier</th>
                       <th>Unit Price</th>
                       <th>Status</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -492,6 +778,10 @@ onMounted(async () => {
                           {{ product.isActive ? 'Active' : 'Inactive' }}
                         </v-chip>
                       </td>
+                      <td>
+                        <v-btn size="small" variant="text" @click="openProductDialog(product)">Edit</v-btn>
+                        <v-btn size="small" variant="text" color="error" @click="deleteProduct(product)">Delete</v-btn>
+                      </td>
                     </tr>
                   </tbody>
                 </v-table>
@@ -501,7 +791,12 @@ onMounted(async () => {
 
           <template v-else-if="activeView === 'warehouses'">
             <v-card rounded="xl">
-              <v-card-title>Warehouses</v-card-title>
+              <v-card-title class="d-flex justify-space-between align-center">
+                <span>Warehouses</span>
+                <v-btn color="primary" prepend-icon="mdi-plus" @click="openWarehouseDialog()">
+                  Create
+                </v-btn>
+              </v-card-title>
               <v-card-text>
                 <v-table>
                   <thead>
@@ -510,6 +805,7 @@ onMounted(async () => {
                       <th>Name</th>
                       <th>Address</th>
                       <th>Status</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -522,6 +818,10 @@ onMounted(async () => {
                           {{ warehouse.isActive ? 'Active' : 'Inactive' }}
                         </v-chip>
                       </td>
+                      <td>
+                        <v-btn size="small" variant="text" @click="openWarehouseDialog(warehouse)">Edit</v-btn>
+                        <v-btn size="small" variant="text" color="error" @click="deleteWarehouse(warehouse)">Delete</v-btn>
+                      </td>
                     </tr>
                   </tbody>
                 </v-table>
@@ -531,7 +831,12 @@ onMounted(async () => {
 
           <template v-else-if="activeView === 'suppliers'">
             <v-card rounded="xl">
-              <v-card-title>Suppliers</v-card-title>
+              <v-card-title class="d-flex justify-space-between align-center">
+                <span>Suppliers</span>
+                <v-btn color="primary" prepend-icon="mdi-plus" @click="openSupplierDialog()">
+                  Create
+                </v-btn>
+              </v-card-title>
               <v-card-text>
                 <v-table>
                   <thead>
@@ -540,6 +845,7 @@ onMounted(async () => {
                       <th>Name</th>
                       <th>Contact</th>
                       <th>Phone</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -548,6 +854,10 @@ onMounted(async () => {
                       <td>{{ supplier.supplierName }}</td>
                       <td>{{ supplier.contactName }}</td>
                       <td>{{ supplier.phoneNumber }}</td>
+                      <td>
+                        <v-btn size="small" variant="text" @click="openSupplierDialog(supplier)">Edit</v-btn>
+                        <v-btn size="small" variant="text" color="error" @click="deleteSupplier(supplier)">Delete</v-btn>
+                      </td>
                     </tr>
                   </tbody>
                 </v-table>
@@ -557,7 +867,12 @@ onMounted(async () => {
 
           <template v-else-if="activeView === 'orderReasons'">
             <v-card rounded="xl">
-              <v-card-title>Order Reasons</v-card-title>
+              <v-card-title class="d-flex justify-space-between align-center">
+                <span>Order Reasons</span>
+                <v-btn color="primary" prepend-icon="mdi-plus" @click="openOrderReasonDialog()">
+                  Create
+                </v-btn>
+              </v-card-title>
               <v-card-text>
                 <v-table>
                   <thead>
@@ -565,6 +880,7 @@ onMounted(async () => {
                       <th>Code</th>
                       <th>Name</th>
                       <th>Sort</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -572,6 +888,10 @@ onMounted(async () => {
                       <td>{{ reason.reasonCode }}</td>
                       <td>{{ reason.reasonName }}</td>
                       <td>{{ reason.sortOrder }}</td>
+                      <td>
+                        <v-btn size="small" variant="text" @click="openOrderReasonDialog(reason)">Edit</v-btn>
+                        <v-btn size="small" variant="text" color="error" @click="deleteOrderReason(reason)">Delete</v-btn>
+                      </td>
                     </tr>
                   </tbody>
                 </v-table>
@@ -581,7 +901,12 @@ onMounted(async () => {
 
           <template v-else-if="activeView === 'inventoryReasons'">
             <v-card rounded="xl">
-              <v-card-title>Inventory Adjustment Reasons</v-card-title>
+              <v-card-title class="d-flex justify-space-between align-center">
+                <span>Inventory Adjustment Reasons</span>
+                <v-btn color="primary" prepend-icon="mdi-plus" @click="openInventoryReasonDialog()">
+                  Create
+                </v-btn>
+              </v-card-title>
               <v-card-text>
                 <v-table>
                   <thead>
@@ -590,6 +915,7 @@ onMounted(async () => {
                       <th>Name</th>
                       <th>Type</th>
                       <th>Sort</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -598,6 +924,10 @@ onMounted(async () => {
                       <td>{{ reason.reasonName }}</td>
                       <td>{{ reason.adjustmentType }}</td>
                       <td>{{ reason.sortOrder }}</td>
+                      <td>
+                        <v-btn size="small" variant="text" @click="openInventoryReasonDialog(reason)">Edit</v-btn>
+                        <v-btn size="small" variant="text" color="error" @click="deleteInventoryReason(reason)">Delete</v-btn>
+                      </td>
                     </tr>
                   </tbody>
                 </v-table>
@@ -797,6 +1127,101 @@ onMounted(async () => {
             </v-row>
           </template>
         </v-container>
+
+        <v-dialog v-model="productDialog.open" max-width="640">
+          <v-card>
+            <v-card-title>{{ productDialog.isEdit ? 'Edit Product' : 'Create Product' }}</v-card-title>
+            <v-card-text>
+              <v-text-field v-model="productDialog.form.productCode" label="Product Code" />
+              <v-text-field v-model="productDialog.form.productName" label="Product Name" />
+              <v-select
+                v-model="productDialog.form.supplierId"
+                :items="suppliers"
+                item-title="supplierName"
+                item-value="supplierId"
+                label="Supplier"
+              />
+              <v-text-field v-model.number="productDialog.form.unitPrice" label="Unit Price" type="number" min="0" step="0.01" />
+              <v-switch v-model="productDialog.form.isActive" label="Active" inset color="primary" />
+            </v-card-text>
+            <v-card-actions>
+              <v-spacer />
+              <v-btn variant="text" @click="productDialog.open = false">Cancel</v-btn>
+              <v-btn color="primary" :loading="loading" @click="saveProduct">Save</v-btn>
+            </v-card-actions>
+          </v-card>
+        </v-dialog>
+
+        <v-dialog v-model="warehouseDialog.open" max-width="640">
+          <v-card>
+            <v-card-title>{{ warehouseDialog.isEdit ? 'Edit Warehouse' : 'Create Warehouse' }}</v-card-title>
+            <v-card-text>
+              <v-text-field v-model="warehouseDialog.form.warehouseCode" label="Warehouse Code" />
+              <v-text-field v-model="warehouseDialog.form.warehouseName" label="Warehouse Name" />
+              <v-text-field v-model="warehouseDialog.form.address" label="Address" />
+              <v-switch v-model="warehouseDialog.form.isActive" label="Active" inset color="primary" />
+            </v-card-text>
+            <v-card-actions>
+              <v-spacer />
+              <v-btn variant="text" @click="warehouseDialog.open = false">Cancel</v-btn>
+              <v-btn color="primary" :loading="loading" @click="saveWarehouse">Save</v-btn>
+            </v-card-actions>
+          </v-card>
+        </v-dialog>
+
+        <v-dialog v-model="supplierDialog.open" max-width="640">
+          <v-card>
+            <v-card-title>{{ supplierDialog.isEdit ? 'Edit Supplier' : 'Create Supplier' }}</v-card-title>
+            <v-card-text>
+              <v-text-field v-model="supplierDialog.form.supplierCode" label="Supplier Code" />
+              <v-text-field v-model="supplierDialog.form.supplierName" label="Supplier Name" />
+              <v-text-field v-model="supplierDialog.form.contactName" label="Contact Name" />
+              <v-text-field v-model="supplierDialog.form.phoneNumber" label="Phone Number" />
+            </v-card-text>
+            <v-card-actions>
+              <v-spacer />
+              <v-btn variant="text" @click="supplierDialog.open = false">Cancel</v-btn>
+              <v-btn color="primary" :loading="loading" @click="saveSupplier">Save</v-btn>
+            </v-card-actions>
+          </v-card>
+        </v-dialog>
+
+        <v-dialog v-model="orderReasonDialog.open" max-width="640">
+          <v-card>
+            <v-card-title>{{ orderReasonDialog.isEdit ? 'Edit Order Reason' : 'Create Order Reason' }}</v-card-title>
+            <v-card-text>
+              <v-text-field v-model="orderReasonDialog.form.reasonCode" label="Reason Code" />
+              <v-text-field v-model="orderReasonDialog.form.reasonName" label="Reason Name" />
+              <v-text-field v-model.number="orderReasonDialog.form.sortOrder" label="Sort Order" type="number" min="0" />
+            </v-card-text>
+            <v-card-actions>
+              <v-spacer />
+              <v-btn variant="text" @click="orderReasonDialog.open = false">Cancel</v-btn>
+              <v-btn color="primary" :loading="loading" @click="saveOrderReason">Save</v-btn>
+            </v-card-actions>
+          </v-card>
+        </v-dialog>
+
+        <v-dialog v-model="inventoryReasonDialog.open" max-width="640">
+          <v-card>
+            <v-card-title>{{ inventoryReasonDialog.isEdit ? 'Edit Inventory Reason' : 'Create Inventory Reason' }}</v-card-title>
+            <v-card-text>
+              <v-text-field v-model="inventoryReasonDialog.form.reasonCode" label="Reason Code" />
+              <v-text-field v-model="inventoryReasonDialog.form.reasonName" label="Reason Name" />
+              <v-select
+                v-model="inventoryReasonDialog.form.adjustmentType"
+                :items="adjustmentTypeOptions"
+                label="Adjustment Type"
+              />
+              <v-text-field v-model.number="inventoryReasonDialog.form.sortOrder" label="Sort Order" type="number" min="0" />
+            </v-card-text>
+            <v-card-actions>
+              <v-spacer />
+              <v-btn variant="text" @click="inventoryReasonDialog.open = false">Cancel</v-btn>
+              <v-btn color="primary" :loading="loading" @click="saveInventoryReason">Save</v-btn>
+            </v-card-actions>
+          </v-card>
+        </v-dialog>
       </v-main>
     </template>
   </v-app>

@@ -23,4 +23,24 @@ public sealed class ProductsController : ControllerBase
     {
         return Ok(await _masterDataService.GetProductsAsync(User.GetAccountId()));
     }
+
+    [HttpPost]
+    public async Task<ActionResult<ProductResponse>> CreateProduct([FromBody] UpsertProductRequest request)
+    {
+        var product = await _masterDataService.CreateProductAsync(User.GetAccountId(), request);
+        return Ok(product);
+    }
+
+    [HttpPut("{productId:guid}")]
+    public async Task<ActionResult<ProductResponse>> UpdateProduct(Guid productId, [FromBody] UpsertProductRequest request)
+    {
+        return Ok(await _masterDataService.UpdateProductAsync(User.GetAccountId(), productId, request));
+    }
+
+    [HttpDelete("{productId:guid}")]
+    public async Task<IActionResult> DeleteProduct(Guid productId)
+    {
+        await _masterDataService.DeleteProductAsync(User.GetAccountId(), productId);
+        return NoContent();
+    }
 }
