@@ -76,7 +76,7 @@ public sealed class OrderRepository
 
     private async Task<List<Order>> QueryOrdersAsync(Guid accountId, Guid? orderId)
     {
-        const string sql = """
+        const string baseSql = """
             SELECT
                 o.id AS order_id, o.account_id, o.ordered_by_user_id, o.supplier_id, o.warehouse_id, o.order_reason_id,
                 o.order_number, o.status, o.notes, o.total_amount, o.ordered_at_utc, o.created_at_utc,
@@ -92,15 +92,23 @@ public sealed class OrderRepository
             LEFT JOIN order_details od ON od.order_id = o.id
             LEFT JOIN products p ON p.id = od.product_id
             WHERE o.account_id = @account_id
-              AND (@order_id IS NULL OR o.id = @order_id)
             ORDER BY o.ordered_at_utc DESC, od.id;
             """;
+
+        var sql = orderId.HasValue
+            ? baseSql.Replace(
+                "WHERE o.account_id = @account_id",
+                "WHERE o.account_id = @account_id AND o.id = @order_id")
+            : baseSql;
 
         var orders = new Dictionary<Guid, Order>();
         await using var connection = await _dataSource.OpenConnectionAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         command.Parameters.AddWithValue("account_id", accountId);
-        command.Parameters.AddWithValue("order_id", (object?)orderId ?? DBNull.Value);
+        if (orderId.HasValue)
+        {
+            command.Parameters.AddWithValue("order_id", orderId.Value);
+        }
 
         await using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
