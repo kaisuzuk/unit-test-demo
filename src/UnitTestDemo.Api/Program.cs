@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.OpenApi.Models;
 using Npgsql;
 using UnitTestDemo.Api;
 using UnitTestDemo.Api.Authentication;
@@ -11,6 +12,41 @@ using UnitTestDemo.Api.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "UnitTestDemo API",
+        Version = "v1",
+        Description = "Retail Inventory & Purchase Order Management API"
+    });
+
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "BearerToken",
+        In = ParameterLocation.Header,
+        Description = "Bearer {accessToken} の形式で入力する。"
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddDataProtection();
 
@@ -42,6 +78,9 @@ builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<DatabaseInitializer>();
 
 var app = builder.Build();
+
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.UseExceptionHandler(errorApp =>
 {
