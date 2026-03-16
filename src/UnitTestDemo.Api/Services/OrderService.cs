@@ -13,6 +13,7 @@ public sealed class OrderService
     private readonly ProductRepository _productRepository;
     private readonly ReasonRepository _reasonRepository;
     private readonly OrderRepository _orderRepository;
+    private readonly OrderPricingCalculator _orderPricingCalculator;
 
     public OrderService(
         UserRepository userRepository,
@@ -20,7 +21,8 @@ public sealed class OrderService
         WarehouseRepository warehouseRepository,
         ProductRepository productRepository,
         ReasonRepository reasonRepository,
-        OrderRepository orderRepository)
+        OrderRepository orderRepository,
+        OrderPricingCalculator orderPricingCalculator)
     {
         _userRepository = userRepository;
         _supplierRepository = supplierRepository;
@@ -28,6 +30,7 @@ public sealed class OrderService
         _productRepository = productRepository;
         _reasonRepository = reasonRepository;
         _orderRepository = orderRepository;
+        _orderPricingCalculator = orderPricingCalculator;
     }
 
     public async Task<List<OrderResponse>> GetOrdersAsync(Guid accountId)
@@ -80,8 +83,7 @@ public sealed class OrderService
         }
 
         var productsById = products.ToDictionary(product => product.Id);
-        var orderDetails = new List<OrderDetail>();
-        decimal totalAmount = 0;
+        var pricingItems = new List<OrderPricingItem>();
 
         foreach (var line in request.Lines)
         {
@@ -103,19 +105,19 @@ public sealed class OrderService
                     $"Product {product.ProductCode} does not belong to supplier {supplier.SupplierCode}.");
             }
 
-            var lineTotal = product.UnitPrice * line.Quantity;
-            totalAmount += lineTotal;
-
-            orderDetails.Add(new OrderDetail
-            {
-                Id = Guid.NewGuid(),
-                ProductId = product.Id,
-                Quantity = line.Quantity,
-                UnitPrice = product.UnitPrice,
-                LineTotal = lineTotal,
-                Product = product
-            });
+            pricingItems.Add(new OrderPricingItem(product, line.Quantity));
         }
+
+        var pricingResult = _orderPricingCalculator.Calculate(pricingItems);
+        var orderDetails = pricingResult.Lines.Select(line => new OrderDetail
+        {
+            Id = Guid.NewGuid(),
+            ProductId = line.Product.Id,
+            Quantity = line.Quantity,
+            UnitPrice = line.UnitPrice,
+            LineTotal = line.LineTotal,
+            Product = line.Product
+        }).ToList();
 
         var order = new Order
         {
@@ -128,7 +130,7 @@ public sealed class OrderService
             OrderNumber = $"PO-{DateTime.UtcNow:yyyyMMddHHmmss}",
             Status = "SUBMITTED",
             Notes = request.Notes.Trim(),
-            TotalAmount = totalAmount,
+            TotalAmount = pricingResult.TotalAmount,
             OrderedAtUtc = DateTime.UtcNow,
             CreatedAtUtc = DateTime.UtcNow,
             Supplier = supplier,

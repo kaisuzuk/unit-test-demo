@@ -73,6 +73,7 @@ builder.Services.AddScoped<OrderRepository>();
 builder.Services.AddScoped<InventoryAdjustmentRepository>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<MasterDataService>();
+builder.Services.AddScoped<OrderPricingCalculator>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<DatabaseInitializer>();
