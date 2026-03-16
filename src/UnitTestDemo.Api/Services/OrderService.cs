@@ -13,6 +13,7 @@ public sealed class OrderService
     private readonly ProductRepository _productRepository;
     private readonly ReasonRepository _reasonRepository;
     private readonly OrderRepository _orderRepository;
+    private readonly OrderPlacementPolicy _orderPlacementPolicy;
     private readonly OrderPricingCalculator _orderPricingCalculator;
 
     public OrderService(
@@ -22,6 +23,7 @@ public sealed class OrderService
         ProductRepository productRepository,
         ReasonRepository reasonRepository,
         OrderRepository orderRepository,
+        OrderPlacementPolicy orderPlacementPolicy,
         OrderPricingCalculator orderPricingCalculator)
     {
         _userRepository = userRepository;
@@ -30,6 +32,7 @@ public sealed class OrderService
         _productRepository = productRepository;
         _reasonRepository = reasonRepository;
         _orderRepository = orderRepository;
+        _orderPlacementPolicy = orderPlacementPolicy;
         _orderPricingCalculator = orderPricingCalculator;
     }
 
@@ -83,30 +86,15 @@ public sealed class OrderService
         }
 
         var productsById = products.ToDictionary(product => product.Id);
-        var pricingItems = new List<OrderPricingItem>();
+        var placementLines = request.Lines
+            .Select(line => new OrderPlacementLine(line.ProductId, line.Quantity))
+            .ToList();
 
-        foreach (var line in request.Lines)
-        {
-            if (line.Quantity <= 0)
-            {
-                throw new ApiException(StatusCodes.Status400BadRequest, "Order quantities must be greater than zero.");
-            }
+        _orderPlacementPolicy.EnsurePlaceable(warehouse, supplier, productsById, placementLines);
 
-            var product = productsById[line.ProductId];
-            if (!product.IsActive)
-            {
-                throw new ApiException(StatusCodes.Status400BadRequest, $"Product {product.ProductCode} is inactive.");
-            }
-
-            if (product.SupplierId != supplier.Id)
-            {
-                throw new ApiException(
-                    StatusCodes.Status400BadRequest,
-                    $"Product {product.ProductCode} does not belong to supplier {supplier.SupplierCode}.");
-            }
-
-            pricingItems.Add(new OrderPricingItem(product, line.Quantity));
-        }
+        var pricingItems = placementLines
+            .Select(line => new OrderPricingItem(productsById[line.ProductId], line.Quantity))
+            .ToList();
 
         var pricingResult = _orderPricingCalculator.Calculate(pricingItems);
         var orderDetails = pricingResult.Lines.Select(line => new OrderDetail

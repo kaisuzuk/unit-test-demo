@@ -6,7 +6,7 @@
 
 - 「観測可能な振る舞い」をどう捉えるか
 - fat MVC の Service から、何を単体テスト対象として切り出すべきか
-- 今回の `OrderPricingCalculator` 抽出が、なぜ妥当なのか
+- 今回の `OrderPricingCalculator` / `OrderPlacementPolicy` 抽出が、なぜ妥当なのか
 
 を後から振り返れるように整理したものです。
 
@@ -107,12 +107,15 @@
 
 1. 入力の最低限の前提確認
 2. Repository から必要データを取得
-3. 発注可能かどうかの業務ルールを確認
+3. 発注可能かどうかの業務ルールを `OrderPlacementPolicy` に委譲
 4. 金額計算を `OrderPricingCalculator` に委譲
 5. `Order` を組み立てて保存
 6. `OrderResponse` を返す
 
-この中で今回切り出したのは `4. 金額計算` です。
+この中で段階的に切り出したのは次です。
+
+- `3. 発注可能かどうかの業務ルール`
+- `4. 金額計算`
 
 ---
 
@@ -133,7 +136,14 @@
 
 ## 6. 今回の変換内容
 
-### 6.1 追加したクラス
+このプロジェクトでは、発注処理に対して次の 2 Step を加えています。
+
+1. `OrderPricingCalculator` を抽出
+2. `OrderPlacementPolicy` を抽出
+
+以下、それぞれの変換内容を整理します。
+
+### 6.1 Step 1: `OrderPricingCalculator` を追加した
 
 [OrderPricingCalculator.cs](../src/UnitTestDemo.Api/Services/OrderPricingCalculator.cs)
 
@@ -155,17 +165,17 @@
 - `OrderPricingCalculator`
   - 入力に対して価格計算を行う
 
-### 6.2 `OrderService` の変更
+### 6.2 Step 1 での `OrderService` の変更
 
 [OrderService.cs](../src/UnitTestDemo.Api/Services/OrderService.cs)
 
 変更の意図は次です。
 
-- `OrderService` は計算ロジックを自前で持たない
+- `OrderService` は価格計算ロジックを自前で持たない
 - `OrderService` は「計算対象を集めて渡す」だけにする
 - 計算自体は `OrderPricingCalculator` に任せる
 
-現在の流れは次の通りです。
+当時の流れは次の通りです。
 
 1. 商品や倉庫の存在確認
 2. 数量や supplier 整合性の確認
@@ -174,13 +184,58 @@
 5. 返ってきた計算結果から `OrderDetail` を作る
 6. 合計金額を `Order.TotalAmount` に入れる
 
-### 6.3 DI 追加
+### 6.3 Step 2: `OrderPlacementPolicy` を追加した
+
+[OrderPlacementPolicy.cs](../src/UnitTestDemo.Api/Services/OrderPlacementPolicy.cs)
+
+このファイルには次を追加しました。
+
+- `OrderPlacementPolicy`
+- `OrderPlacementLine`
+
+役割は次の通りです。
+
+- `OrderPlacementLine`
+  - 発注可否判定の対象となる 1 行分の入力
+- `OrderPlacementPolicy`
+  - 注文を受け付けてよいかどうかを判定する
+
+ここで扱うのは、価格計算ではなく **業務上の受け付け条件** です。
+
+- 倉庫が active か
+- 数量が正か
+- 商品が存在するか
+- 商品が active か
+- 商品の supplier が一致するか
+
+### 6.4 Step 2 での `OrderService` の変更
+
+[OrderService.cs](../src/UnitTestDemo.Api/Services/OrderService.cs)
+
+変更の意図は次です。
+
+- `OrderService` は業務ルール判定を自前で持たない
+- `OrderService` は判定に必要なデータを集める
+- 判定そのものは `OrderPlacementPolicy` に任せる
+
+現在の流れは次の通りです。
+
+1. 商品や倉庫の存在確認
+2. `OrderPlacementLine` を作る
+3. `_orderPlacementPolicy.EnsurePlaceable(...)` を呼ぶ
+4. 妥当な明細だけを `OrderPricingItem` に変換する
+5. `_orderPricingCalculator.Calculate(...)` を呼ぶ
+6. 返ってきた計算結果から `OrderDetail` を作る
+7. 合計金額を `Order.TotalAmount` に入れる
+
+### 6.5 DI 追加
 
 [Program.cs](../src/UnitTestDemo.Api/Program.cs)
 
-`OrderPricingCalculator` を DI 登録しました。
+次を DI 登録しました。
 
-これにより `OrderService` はコンストラクタで受け取れます。
+- `OrderPricingCalculator`
+- `OrderPlacementPolicy`
 
 ---
 
@@ -210,7 +265,7 @@
 
 まで巻き込まれ、テストが重くなります。
 
-### 7.2 変換後
+### 7.2 Step 1 後
 
 価格計算だけは `OrderPricingCalculator` へ切り出しました。
 
@@ -222,6 +277,27 @@
   - 価格計算の仕様を厚く確認する
 
 という役割分担ができます。
+
+### 7.3 Step 2 後
+
+発注可否判定も `OrderPlacementPolicy` へ切り出しました。
+
+これにより、
+
+- `OrderService` のテスト
+  - ユースケース全体の流れと依存先のつなぎ方を薄く確認する
+- `OrderPlacementPolicy` のテスト
+  - 発注可否ルールを厚く確認する
+- `OrderPricingCalculator` のテスト
+  - 価格計算の仕様を厚く確認する
+
+という形で、
+
+- orchestration
+- 受け付け条件
+- 金額計算
+
+を分けて扱えるようになります。
 
 ---
 
@@ -239,9 +315,22 @@
 - 正常時に `OrderRepository.AddAsync(...)` が呼ばれる
 - 正常時に `OrderResponse` が返る
 
-ここでは、**価格計算の詳細までは厚く見ない** のがポイントです。
+ここでは、**業務ルールや価格計算の詳細までは厚く見ない** のがポイントです。
 
-### 8.2 `OrderPricingCalculator` でテストすること
+### 8.2 `OrderPlacementPolicy` でテストすること
+
+`OrderPlacementPolicy` では次を細かく見ます。
+
+- 倉庫が inactive なら失敗
+- 数量 0 以下なら失敗
+- 商品が見つからなければ失敗
+- 商品が inactive なら失敗
+- supplier 不一致なら失敗
+- すべて妥当なら成功
+
+ここでも Repository や DB は不要です。
+
+### 8.3 `OrderPricingCalculator` でテストすること
 
 `OrderPricingCalculator` では次を細かく見ます。
 
@@ -259,32 +348,22 @@
 
 特に以下はまだ `OrderService` に残っています。
 
-- 倉庫が active かどうか
-- 数量が正かどうか
-- 商品が active かどうか
-- supplier が一致するかどうか
+- `Order` / `OrderDetail` の組み立て
+- `OrderNumber` の採番
+- `OrderResponse` へのマッピング
 
-これらは次の抽出候補です。
-
-- `OrderPlacementPolicy`
-
-このクラスを作れば、
-
-- 発注可能性の判定
-- 発注不可時の理由
-
-を `OrderService` から分離できます。
+これらは、まだユースケース進行と出力整形の責務に混ざっています。
 
 ---
 
 ## 10. 次の一歩
 
-今回の変換は「最初の一歩」です。  
+今回の変換は「最初の二歩」です。  
 次は以下の順で進めるのが自然です。
 
-1. `OrderPlacementPolicy` を切り出す
-2. `InventoryService` から `InventoryAdjustmentPolicy` を切り出す
-3. 必要なら `MasterDataService` のバリデーションを独立させる
+1. `InventoryService` から `InventoryAdjustmentPolicy` を切り出す
+2. 必要なら `MasterDataService` のバリデーションを独立させる
+3. `Order` の生成責務を Factory 的な単位へ寄せる
 
 この順に進めると、
 
@@ -300,7 +379,7 @@
 
 - `private` メソッドのままなら、それは `Service` の実装詳細
 - ただし、独立した責務として別クラスにしたなら、その public API は別の SUT の観測可能な振る舞い
-- 今回の `OrderPricingCalculator` は、その具体例
+- 今回の `OrderPricingCalculator` と `OrderPlacementPolicy` は、その具体例
 - 目的は「テストしやすくするために public を増やすこと」ではなく、**責務を分離して、テスト可能な単位を自然に得ること**
 
 以上が、今回の変換と「観測可能な振る舞い」の関係です。
@@ -408,13 +487,16 @@
 
 #### 境界を引き直した見方
 
-`OrderService` と `OrderPricingCalculator` は別の単体:
+`OrderService` と `OrderPlacementPolicy` / `OrderPricingCalculator` は別の単体:
+
+`Controller -> OrderService -> OrderPlacementPolicy`
 
 `Controller -> OrderService -> OrderPricingCalculator`
 
 この見方では、
 
 - `OrderService` の観測可能な振る舞い
+- `OrderPlacementPolicy` の観測可能な振る舞い
 - `OrderPricingCalculator` の観測可能な振る舞い
 
 がそれぞれ存在します。
@@ -458,6 +540,7 @@ Service 1 メソッドだけで網羅しようとすると、
 今回の変換前:
 
 - [OrderService](../src/UnitTestDemo.Api/Services/OrderService.cs) が
+  - 倉庫活性 / 数量 / 商品状態 / supplier 整合性の判定
   - 商品価格の計算
   - 合計金額の計算
   - `OrderDetail` 生成
@@ -467,6 +550,8 @@ Service 1 メソッドだけで網羅しようとすると、
 
 - [OrderService](../src/UnitTestDemo.Api/Services/OrderService.cs) は
   - 発注ユースケースの進行役
+- [OrderPlacementPolicy](../src/UnitTestDemo.Api/Services/OrderPlacementPolicy.cs)
+  - 発注可否判定の責務
 - [OrderPricingCalculator](../src/UnitTestDemo.Api/Services/OrderPricingCalculator.cs)
   - 金額計算の責務
 
@@ -475,6 +560,7 @@ Service 1 メソッドだけで網羅しようとすると、
 この結果、
 
 - `OrderService.CreateOrderAsync(...)`
+- `OrderPlacementPolicy.EnsurePlaceable(...)`
 - `OrderPricingCalculator.Calculate(...)`
 
 の両方が、それぞれ別の SUT に対する観測可能な振る舞いになります。
