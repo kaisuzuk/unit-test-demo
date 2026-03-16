@@ -136,10 +136,11 @@
 
 ## 6. 今回の変換内容
 
-このプロジェクトでは、発注処理に対して次の 2 Step を加えています。
+このプロジェクトでは、発注処理に対して次の Step を加えています。
 
 1. `OrderPricingCalculator` を抽出
 2. `OrderPlacementPolicy` を抽出
+3. 抽出した単位に対する unit test を追加
 
 以下、それぞれの変換内容を整理します。
 
@@ -236,6 +237,34 @@
 
 - `OrderPricingCalculator`
 - `OrderPlacementPolicy`
+
+### 6.6 Step 3: unit test を追加した
+
+テストプロジェクト:
+
+- [UnitTestDemo.Api.Tests.csproj](../tests/UnitTestDemo.Api.Tests/UnitTestDemo.Api.Tests.csproj)
+
+追加したテスト:
+
+- [OrderPricingCalculatorTests.cs](../tests/UnitTestDemo.Api.Tests/Services/OrderPricingCalculatorTests.cs)
+- [OrderPlacementPolicyTests.cs](../tests/UnitTestDemo.Api.Tests/Services/OrderPlacementPolicyTests.cs)
+
+意図は次の通りです。
+
+- `OrderService` 全体をモックだらけで重くテストしない
+- 抽出した単位を、それぞれ独立した SUT として直接テストする
+- 「観測可能な振る舞い」の意味をコードで確認できるようにする
+
+今回追加したテストの対応関係は次です。
+
+- `OrderPricingCalculatorTests`
+  - 金額計算の戻り値を検証する
+- `OrderPlacementPolicyTests`
+  - 受け付け可否と例外メッセージを検証する
+
+ここで重要なのは、
+`OrderService` の内部を覗くテストではなく、
+**抽出後の public API を直接叩くテスト** にしていることです。
 
 ---
 
@@ -358,7 +387,7 @@
 
 ## 10. 次の一歩
 
-今回の変換は「最初の二歩」です。  
+今回の変換は「抽出と単体テスト追加」まで進んでいます。  
 次は以下の順で進めるのが自然です。
 
 1. `InventoryService` から `InventoryAdjustmentPolicy` を切り出す
