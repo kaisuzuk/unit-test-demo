@@ -10,52 +10,64 @@ public sealed class OrderPlacementPolicyTests
     [Fact]
     public void EnsurePlaceable_InactiveWarehouse_ThrowsApiException()
     {
+        // 非アクティブ倉庫への発注は業務ルール上拒否されることを検証する。
+        // Arrange
         var policy = new OrderPlacementPolicy();
         var warehouse = CreateWarehouse(isActive: false);
         var supplier = CreateSupplier();
         var product = CreateProduct(supplier.Id, isActive: true);
 
+        // Act
         var exception = Assert.Throws<ApiException>(() => policy.EnsurePlaceable(
             warehouse,
             supplier,
             new Dictionary<Guid, Product> { [product.Id] = product },
             new[] { new OrderPlacementLine(product.Id, 1) }));
 
+        // Assert
         Assert.Equal("Cannot create orders against an inactive warehouse.", exception.Message);
     }
 
     [Fact]
     public void EnsurePlaceable_ProductSupplierMismatch_ThrowsApiException()
     {
+        // 商品と仕入先の組み合わせが不整合な場合は発注不可となることを検証する。
+        // Arrange
         var policy = new OrderPlacementPolicy();
         var warehouse = CreateWarehouse(isActive: true);
         var supplier = CreateSupplier("SUP-100");
         var anotherSupplierId = Guid.NewGuid();
         var product = CreateProduct(anotherSupplierId, isActive: true, productCode: "PRD-100");
 
+        // Act
         var exception = Assert.Throws<ApiException>(() => policy.EnsurePlaceable(
             warehouse,
             supplier,
             new Dictionary<Guid, Product> { [product.Id] = product },
             new[] { new OrderPlacementLine(product.Id, 2) }));
 
+        // Assert
         Assert.Equal($"Product {product.ProductCode} does not belong to supplier {supplier.SupplierCode}.", exception.Message);
     }
 
     [Fact]
     public void EnsurePlaceable_ValidLines_DoesNotThrow()
     {
+        // 倉庫・商品・仕入先・数量がすべて妥当なら発注可能と判定されることを検証する。
+        // Arrange
         var policy = new OrderPlacementPolicy();
         var warehouse = CreateWarehouse(isActive: true);
         var supplier = CreateSupplier("SUP-200");
         var product = CreateProduct(supplier.Id, isActive: true, productCode: "PRD-200");
 
+        // Act
         var exception = Record.Exception(() => policy.EnsurePlaceable(
             warehouse,
             supplier,
             new Dictionary<Guid, Product> { [product.Id] = product },
             new[] { new OrderPlacementLine(product.Id, 5) }));
 
+        // Assert
         Assert.Null(exception);
     }
 

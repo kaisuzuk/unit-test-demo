@@ -99,6 +99,97 @@
 
 ---
 
+## 3.5 AAA パターンでどう整理するか
+
+このプロジェクトのテストは、基本的に **AAA パターン** で書く想定です。
+
+- `Arrange`
+  - テスト対象を動かすための前提を用意する
+  - 入力データ、フェイク依存、初期状態を作る
+- `Act`
+  - テスト対象の public API を 1 回実行する
+- `Assert`
+  - 戻り値、例外、状態変化を確認する
+
+### 3.5.1 何が AAA に反するのか
+
+よくある崩れ方は次です。
+
+- `Act` が複数回ある
+- `Assert` のために途中で別の操作を挟む
+- `Arrange` の中に検証が混ざる
+- 1 テストで複数の振る舞いを同時に確認する
+
+AAA の目的は見た目の作法ではなく、
+**テストの意図を 1 本ごとに読み取りやすくすること** です。
+
+### 3.5.2 今のテストコードは AAA に沿っているか
+
+結論として、今のテストコードは **概ね AAA に沿っています**。
+
+- [OrderPricingCalculatorTests.cs](../tests/UnitTestDemo.Api.Tests/Services/OrderPricingCalculatorTests.cs)
+  - 入力を用意し、`Calculate(...)` を 1 回呼び、戻り値を検証している
+- [OrderPlacementPolicyTests.cs](../tests/UnitTestDemo.Api.Tests/Services/OrderPlacementPolicyTests.cs)
+  - 前提データを作り、`EnsurePlaceable(...)` を 1 回呼び、例外または成功を検証している
+- [OrderServiceTests.cs](../tests/UnitTestDemo.Api.Tests/Services/OrderServiceTests.cs)
+  - フェイク依存を用意し、`CreateOrderAsync(...)` を 1 回呼び、例外または保存結果を検証している
+
+ただし以前は区切りが暗黙的でした。  
+勉強会で読みやすくするため、現在は各テストに
+
+- `Arrange`
+- `Act`
+- `Assert`
+
+のコメントを付けて、構造を明示しています。
+
+### 3.5.3 このプロジェクトでの AAA の使い分け
+
+`OrderPricingCalculator` のような pure なクラスでは、
+AAA はかなり単純です。
+
+- `Arrange`
+  - Product と数量を用意する
+- `Act`
+  - `Calculate(...)`
+- `Assert`
+  - line total と total amount
+
+`OrderService` のような orchestration では、
+`Arrange` がやや重くなります。
+
+- `Arrange`
+  - フェイク Repository
+  - 入力 request
+  - 必要な master/entity
+- `Act`
+  - `CreateOrderAsync(...)`
+- `Assert`
+  - 例外、戻り値、保存された Order
+
+この違いはありますが、どちらも AAA です。
+
+### 3.5.4 AAA と「観測可能な振る舞い」の関係
+
+AAA の `Act` で呼ぶべきなのは、
+**その SUT の public API 1 回** です。
+
+したがって:
+
+- `OrderService` を SUT にするなら `CreateOrderAsync(...)`
+- `OrderPlacementPolicy` を SUT にするなら `EnsurePlaceable(...)`
+- `OrderPricingCalculator` を SUT にするなら `Calculate(...)`
+
+が `Act` になります。
+
+ここでも大事なのは、
+**Service の public メソッドだけが AAA の対象なのではない**
+という点です。
+
+SUT が違えば、AAA の対象となる public API も変わります。
+
+---
+
 ## 4. 今回題材にしたコード
 
 今回の題材は、発注作成を行う [OrderService](../src/UnitTestDemo.Api/Services/OrderService.cs) です。
@@ -265,6 +356,36 @@
 ここで重要なのは、
 `OrderService` の内部を覗くテストではなく、
 **抽出後の public API を直接叩くテスト** にしていることです。
+
+### 6.7 Step 3 で分かったこと: `OrderService` を unit test するには抽象依存が必要
+
+`OrderPricingCalculator` と `OrderPlacementPolicy` のテストは、
+純粋なクラスなのでそのまま書けました。
+
+しかし `OrderService` 自体を unit test しようとすると、
+次の問題にぶつかります。
+
+- `OrderService` が concrete Repository に直接依存している
+- テスト時に依存先を差し替えにくい
+- 本物の DB を使わないとテストしづらい
+
+この問題を解くために、今回の Step では次も追加しました。
+
+- [RepositoryContracts.cs](../src/UnitTestDemo.Api/Repositories/RepositoryContracts.cs)
+
+ここで `OrderService` に必要な最小限のインターフェースを定義し、
+`OrderService` は concrete class ではなく interface に依存するようにしています。
+
+その結果、テストではフェイク実装を使って
+`CreateOrderAsync(...)` の orchestration を unit test できるようになりました。
+
+対応するテストは:
+
+- [OrderServiceTests.cs](../tests/UnitTestDemo.Api.Tests/Services/OrderServiceTests.cs)
+
+この Step は、単にテストを追加しただけでなく、
+**「unit test を書こうとすると、依存の向きの問題が露出する」**
+という教材にもなっています。
 
 ---
 

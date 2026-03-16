@@ -4,7 +4,7 @@ using UnitTestDemo.Api.Domain;
 
 namespace UnitTestDemo.Api.Repositories;
 
-public sealed class ReasonRepository
+public sealed class ReasonRepository : IReasonRepository
 {
     private readonly NpgsqlDataSource _dataSource;
 

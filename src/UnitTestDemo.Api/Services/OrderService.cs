@@ -7,22 +7,22 @@ namespace UnitTestDemo.Api.Services;
 
 public sealed class OrderService
 {
-    private readonly UserRepository _userRepository;
-    private readonly SupplierRepository _supplierRepository;
-    private readonly WarehouseRepository _warehouseRepository;
-    private readonly ProductRepository _productRepository;
-    private readonly ReasonRepository _reasonRepository;
-    private readonly OrderRepository _orderRepository;
+    private readonly IUserRepository _userRepository;
+    private readonly ISupplierRepository _supplierRepository;
+    private readonly IWarehouseRepository _warehouseRepository;
+    private readonly IProductRepository _productRepository;
+    private readonly IReasonRepository _reasonRepository;
+    private readonly IOrderRepository _orderRepository;
     private readonly OrderPlacementPolicy _orderPlacementPolicy;
     private readonly OrderPricingCalculator _orderPricingCalculator;
 
     public OrderService(
-        UserRepository userRepository,
-        SupplierRepository supplierRepository,
-        WarehouseRepository warehouseRepository,
-        ProductRepository productRepository,
-        ReasonRepository reasonRepository,
-        OrderRepository orderRepository,
+        IUserRepository userRepository,
+        ISupplierRepository supplierRepository,
+        IWarehouseRepository warehouseRepository,
+        IProductRepository productRepository,
+        IReasonRepository reasonRepository,
+        IOrderRepository orderRepository,
         OrderPlacementPolicy orderPlacementPolicy,
         OrderPricingCalculator orderPricingCalculator)
     {

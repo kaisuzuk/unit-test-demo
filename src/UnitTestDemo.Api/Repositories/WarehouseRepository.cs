@@ -4,7 +4,7 @@ using UnitTestDemo.Api.Domain;
 
 namespace UnitTestDemo.Api.Repositories;
 
-public sealed class WarehouseRepository
+public sealed class WarehouseRepository : IWarehouseRepository
 {
     private readonly NpgsqlDataSource _dataSource;
 

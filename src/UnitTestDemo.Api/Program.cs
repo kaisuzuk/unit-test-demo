@@ -64,12 +64,18 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IAccessTokenProtector, AccessTokenProtector>();
 builder.Services.AddScoped<UserRepository>();
+builder.Services.AddScoped<IUserRepository>(sp => sp.GetRequiredService<UserRepository>());
 builder.Services.AddScoped<OtpRequestRepository>();
 builder.Services.AddScoped<ProductRepository>();
+builder.Services.AddScoped<IProductRepository>(sp => sp.GetRequiredService<ProductRepository>());
 builder.Services.AddScoped<SupplierRepository>();
+builder.Services.AddScoped<ISupplierRepository>(sp => sp.GetRequiredService<SupplierRepository>());
 builder.Services.AddScoped<WarehouseRepository>();
+builder.Services.AddScoped<IWarehouseRepository>(sp => sp.GetRequiredService<WarehouseRepository>());
 builder.Services.AddScoped<ReasonRepository>();
+builder.Services.AddScoped<IReasonRepository>(sp => sp.GetRequiredService<ReasonRepository>());
 builder.Services.AddScoped<OrderRepository>();
+builder.Services.AddScoped<IOrderRepository>(sp => sp.GetRequiredService<OrderRepository>());
 builder.Services.AddScoped<InventoryAdjustmentRepository>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<MasterDataService>();
